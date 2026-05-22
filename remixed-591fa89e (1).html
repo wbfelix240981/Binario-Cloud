@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cloud Migration — GIMBA</title>
+<style>
+  :root{
+    --bg:#080b12;--panel:#0d111c;--border:#1a2438;
+    --accent:#00d4ff;--accent2:#00f5a0;--warn:#f5a623;
+    --danger:#ff3355;--text:#d0dff0;--muted:#3d5475;--pending:#1a2438;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{background:var(--bg);color:var(--text);font-family:'Segoe UI',Arial,sans-serif;font-weight:300;min-height:100vh;padding:28px;
+    background-image:radial-gradient(ellipse at 10% 0%,rgba(0,212,255,.04) 0%,transparent 55%),
+                     radial-gradient(ellipse at 90% 100%,rgba(0,245,160,.03) 0%,transparent 55%);}
+  .mono{font-family:'Courier New',Courier,monospace;}
+  @keyframes blink{0%,100%{opacity:1}50%{opacity:.15}}
+
+  .header{display:grid;grid-template-columns:1fr auto;gap:24px;align-items:start;margin-bottom:32px;}
+  .brand-row{display:flex;align-items:center;gap:16px;margin-bottom:12px;}
+  .live-badge{display:inline-flex;align-items:center;gap:8px;padding:5px 14px;border:1px solid rgba(21,101,192,.35);border-radius:3px;}
+  .live-dot{width:7px;height:7px;background:#1565c0;border-radius:50%;animation:blink 1.4s infinite;flex-shrink:0;}
+  h1{font-size:27px;font-weight:700;color:#fff;line-height:1.15;}
+  .tagline{font-size:9px;color:var(--muted);letter-spacing:1.5px;margin-top:6px;}
+  .right-col{display:flex;flex-direction:column;align-items:flex-end;gap:10px;}
+  .card-corner{position:relative;border:1px solid var(--border);background:var(--panel);text-align:center;}
+  .card-corner::before{content:'';position:absolute;top:-1px;left:-1px;width:10px;height:10px;border-top:2px solid var(--accent);border-left:2px solid var(--accent);}
+  .card-corner::after{content:'';position:absolute;bottom:-1px;right:-1px;width:10px;height:10px;border-bottom:2px solid var(--accent);border-right:2px solid var(--accent);}
+  .clock-wrap{padding:16px 32px;}
+  .clock-lbl{font-size:8px;letter-spacing:3px;color:var(--muted);margin-bottom:5px;}
+  .clock-time{font-size:32px;color:var(--accent);letter-spacing:5px;}
+  .clock-date{font-size:10px;color:var(--muted);margin-top:3px;}
+  .type-row{display:flex;gap:8px;}
+  .type-card{border:1px solid var(--border);background:var(--panel);padding:14px 22px;text-align:center;min-width:108px;}
+  .type-lbl{font-size:8px;letter-spacing:2.5px;color:var(--muted);margin-bottom:6px;}
+  .type-val{font-size:26px;font-weight:300;letter-spacing:2px;}
+  .bar-track{height:2px;background:var(--pending);margin-top:8px;overflow:hidden;}
+  .bar-fill{height:100%;transition:width .5s ease;}
+
+  .section{border:1px solid var(--border);background:var(--panel);margin-bottom:20px;}
+  .section-pad{padding:18px 24px;}
+  .section-title{font-size:8px;letter-spacing:3px;color:var(--muted);text-transform:uppercase;margin-bottom:14px;}
+
+  .tl-bar-wrap{position:relative;height:50px;}
+  .tl-bar{position:absolute;left:0;top:22px;right:0;height:28px;background:var(--pending);overflow:hidden;}
+  .tl-pre{position:absolute;left:0;top:0;bottom:0;width:6.7%;background:rgba(232,101,10,.5);border-right:2px solid #ff8c00;z-index:2;}
+  .tl-prog{position:absolute;left:0;top:0;bottom:0;width:0%;background:linear-gradient(90deg,rgba(0,245,160,.28),rgba(0,245,160,.6));border-right:3px solid var(--accent2);box-shadow:0 0 14px rgba(0,245,160,.45);transition:width .6s ease;}
+  .tl-foot{display:flex;justify-content:space-between;margin-top:8px;}
+  .tl-foot span{font-size:8px;color:var(--muted);}
+
+  .stats-row{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:20px;}
+  .stat-card{border:1px solid var(--border);background:var(--panel);padding:16px;position:relative;overflow:hidden;}
+  .stat-card::after{content:'';position:absolute;bottom:0;left:0;right:0;height:2px;}
+  .sc-blue::after {background:var(--accent);}
+  .sc-green::after{background:var(--accent2);}
+  .sc-warn::after {background:var(--warn);}
+  .sc-muted::after{background:var(--muted);}
+  .sc-red::after  {background:var(--danger);}
+  .stat-num{font-size:32px;font-weight:300;margin-bottom:4px;}
+  .stat-lbl{font-size:9px;font-weight:600;letter-spacing:2px;text-transform:uppercase;color:var(--muted);}
+
+  .act-grid{display:grid;grid-template-columns:44px 1fr 120px 80px 80px 110px 130px;gap:0;}
+  .act-header .act-grid{padding:10px 20px;border-bottom:1px solid var(--border);background:rgba(0,212,255,.025);}
+  .act-header .act-grid > *{font-size:8px;letter-spacing:2px;color:var(--muted);text-transform:uppercase;text-align:center;padding:0 4px;}
+  .act-header .act-grid > *:nth-child(2){text-align:left;}
+  .act-body-row{padding:13px 20px;border-bottom:1px solid rgba(26,36,56,.5);transition:background .15s;}
+  .act-body-row:hover{background:rgba(0,212,255,.018);}
+  .act-body-row:last-child{border-bottom:none;}
+  .act-body-row .act-grid > *{display:flex;align-items:center;justify-content:center;padding:0 4px;font-size:11px;}
+  .act-body-row .act-grid > *:nth-child(2){justify-content:flex-start;}
+  .act-time-cell{font-size:10px;color:var(--muted);text-align:center;display:block !important;line-height:1.6;}
+  .rt-input{width:58px;background:transparent;border:none;border-bottom:1px solid var(--border);color:var(--accent);font-size:10px;outline:none;padding:2px 4px;text-align:center;}
+  .pct-row{display:flex;align-items:center;gap:5px;width:100%;}
+  .pct-inp{width:44px;background:transparent;border:1px solid var(--border);color:var(--accent);font-size:11px;padding:3px 4px;text-align:right;outline:none;}
+  .pct-lbl{font-size:10px;color:var(--muted);}
+  .mini-bar{height:3px;background:var(--pending);flex:1;overflow:hidden;}
+  .mini-fill{height:100%;background:linear-gradient(90deg,var(--accent2),var(--accent));transition:width .4s;}
+  .pill{display:inline-block;font-size:8px;letter-spacing:1.5px;padding:4px 10px;border:1px solid;text-transform:uppercase;cursor:pointer;white-space:nowrap;}
+  .s-pending {color:var(--muted);  border-color:var(--muted);}
+  .s-progress{color:var(--accent); border-color:var(--accent); background:rgba(0,212,255,.07);}
+  .s-done    {color:var(--accent2);border-color:var(--accent2);background:rgba(0,245,160,.07);}
+  .s-blocked {color:var(--danger); border-color:var(--danger); background:rgba(255,51,85,.07);}
+
+  .phase-panel{background:rgba(0,0,0,.18);border-bottom:1px solid rgba(26,36,56,.5);padding:14px 48px 18px;}
+  .phase-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(205px,1fr));gap:8px;margin-top:10px;}
+  .phase-card{border:1px solid rgba(26,36,56,.9);background:rgba(0,0,0,.12);padding:10px;}
+  .phase-head{display:flex;align-items:center;gap:8px;margin-bottom:4px;}
+  .vm-list{border-top:1px solid rgba(26,36,56,.7);padding-top:6px;margin-top:4px;}
+  .vm-row{display:flex;align-items:center;gap:6px;padding:2px 0;cursor:pointer;}
+  .vm-check{width:13px;height:13px;border:1px solid;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+  .vm-badge{font-size:7px;padding:0 3px;border:1px solid;flex-shrink:0;line-height:13px;}
+  .vm-name{font-size:9px;}
+
+  .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px;}
+  .panel-box{border:1px solid var(--border);background:var(--panel);padding:18px 22px;display:flex;flex-direction:column;}
+  .obs-box{background:rgba(0,0,0,.22);border:1px solid var(--border);padding:12px 14px;margin-top:10px;line-height:1.75;font-size:12px;height:130px;overflow-y:auto;}
+  .btn-row{display:flex;gap:10px;margin-top:12px;}
+  .btn{font-size:9px;letter-spacing:2px;text-transform:uppercase;padding:9px 20px;border:1px solid;cursor:pointer;background:transparent;transition:background .2s;}
+  .btn-a{color:var(--accent);border-color:var(--accent);} .btn-a:hover{background:rgba(0,212,255,.08);}
+
+  .cp-item{display:grid;grid-template-columns:130px 1fr auto;gap:12px;align-items:center;padding:9px 14px;background:rgba(0,0,0,.18);border:1px solid var(--border);margin-bottom:6px;}
+  .footer{display:flex;justify-content:space-between;align-items:center;padding-top:16px;border-top:1px solid var(--border);margin-top:4px;}
+  .footer-txt{font-size:8px;color:var(--muted);letter-spacing:2px;}
+
+  #report-modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:999;align-items:center;justify-content:center;padding:40px;}
+  .report-inner{background:var(--panel);border:1px solid var(--accent);max-width:720px;width:100%;padding:36px;max-height:82vh;overflow-y:auto;position:relative;}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <div>
+    <div class="brand-row">
+      <div>
+        <div style="font-size:27px;font-weight:700;line-height:1;"><span style="color:#1a237e;">binar</span><span style="color:#1565c0;">io</span></div>
+        <div style="font-size:14px;font-weight:300;color:#1565c0;letter-spacing:3px;">Cloud</div>
+      </div>
+      <div class="live-badge"><span class="live-dot"></span><span style="font-size:10px;letter-spacing:2.5px;color:#1565c0;text-transform:uppercase;">Live Migration</span></div>
+    </div>
+    <h1>Cloud <span style="color:var(--accent);">Migration</span> Status Board <span style="font-size:18px;color:var(--muted);">3.0</span> <span style="font-size:18px;color:var(--danger);">GIMBA</span></h1>
+    <div class="tagline mono">15/05/2026 23:00 → 17/05/2026 20:00 · 45h WINDOW</div>
+  </div>
+  <div class="right-col">
+    <div class="card-corner clock-wrap">
+      <div class="clock-lbl mono">HORÁRIO ATUAL</div>
+      <div class="clock-time mono" id="clock">--:--:--</div>
+      <div class="clock-date mono" id="date-display">---</div>
+    </div>
+    <div class="type-row">
+      <div class="type-card" style="border-color:rgba(245,166,35,.3);">
+        <div class="type-lbl mono">PRODUÇÃO</div>
+        <div class="type-val mono" id="stat-prod-pct" style="color:var(--warn);">0%</div>
+        <div class="bar-track"><div id="stat-prod-bar" class="bar-fill" style="width:0%;background:linear-gradient(90deg,var(--warn),#ffca5a);"></div></div>
+      </div>
+      <div class="type-card" style="border-color:rgba(0,212,255,.3);">
+        <div class="type-lbl mono">NÃO-PROD</div>
+        <div class="type-val mono" id="stat-naoprod-pct" style="color:var(--accent);">0%</div>
+        <div class="bar-track"><div id="stat-naoprod-bar" class="bar-fill" style="width:0%;background:linear-gradient(90deg,var(--accent),#0099cc);"></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TIMELINE -->
+<div class="section section-pad">
+  <div class="section-title mono">▸ JANELA DE MIGRAÇÃO — LINHA DO TEMPO</div>
+  <div class="tl-bar-wrap">
+    <div style="position:absolute;left:6.7%;top:0;transform:translateX(-50%);font-size:8px;color:var(--warn);white-space:nowrap;text-align:center;" class="mono">02:00<br>INÍCIO PROD.</div>
+    <div style="position:absolute;left:91.1%;top:0;transform:translateX(-50%);font-size:8px;color:var(--accent2);white-space:nowrap;text-align:center;" class="mono">16:00<br>GO/NO-GO</div>
+    <div class="tl-bar">
+      <div class="tl-pre"></div>
+      <div class="tl-prog" id="timeline-prog"></div>
+      <div style="position:absolute;left:6.7%;top:0;bottom:0;width:2px;background:var(--warn);z-index:4;opacity:.8;"></div>
+      <div style="position:absolute;left:91.1%;top:0;bottom:0;width:2px;background:var(--accent2);z-index:4;opacity:.9;"></div>
+    </div>
+  </div>
+  <div class="tl-foot">
+    <span class="mono">15/05 · 23:00</span>
+    <span class="mono" id="elapsed-label" style="font-size:11px;color:var(--warn);font-weight:700;letter-spacing:2px;">--</span>
+    <span class="mono">17/05 · 20:00</span>
+  </div>
+</div>
+
+<!-- STATS -->
+<div class="stats-row">
+  <div class="stat-card sc-blue" ><div class="stat-num mono" id="stat-total"  style="color:var(--accent);" >0</div><div class="stat-lbl">Atividades</div></div>
+  <div class="stat-card sc-green"><div class="stat-num mono" id="stat-done"   style="color:var(--accent2);">0</div><div class="stat-lbl">Concluídas</div></div>
+  <div class="stat-card sc-warn" ><div class="stat-num mono" id="stat-prog"   style="color:var(--warn);"   >0</div><div class="stat-lbl">Em Progresso</div></div>
+  <div class="stat-card sc-muted"><div class="stat-num mono" id="stat-pend"   style="color:var(--muted);"  >0</div><div class="stat-lbl">Pendentes</div></div>
+  <div class="stat-card sc-red"  ><div class="stat-num mono" id="stat-block"  style="color:var(--danger);" >0</div><div class="stat-lbl">Canceladas</div></div>
+</div>
+
+<!-- ACTIVITIES -->
+<div class="section">
+  <div class="act-header"><div class="act-grid">
+    <span>#</span><span>Atividade</span><span>Previsão</span><span>Início</span><span>Fim</span><span>Status</span><span>Conclusão %</span>
+  </div></div>
+  <div id="activity-list"></div>
+</div>
+
+<!-- BOTTOM -->
+<div class="grid-2">
+  <div class="panel-box">
+    <div class="section-title mono">▸ OBSERVAÇÕES / IMPEDIMENTOS</div>
+    <div class="obs-box">
+      <div style="color:var(--warn);font-size:11px;">Configuração e validação de conectividade dos firewalls (Ipiranga e Barueri)</div>
+      <div style="color:var(--warn);font-size:11px;margin-top:8px;">Identificada possível queda de energia na unidade de Ipiranga. Márcio (cliente) encontra-se em deslocamento para verificação.</div>
+      <div style="color:var(--accent2);font-size:11px;margin-top:8px;">✓ Problema de queda de energia solucionado. Conectividade reconfigurada e testada — conectividade restabelecida com sucesso.</div>
+    </div>
+    <div class="btn-row"><button class="btn btn-a mono" onclick="addCheckpoint()">+ Registrar Checkpoint</button></div>
+  </div>
+  <div class="panel-box">
+    <div class="section-title mono">▸ PRÓXIMAS AÇÕES</div>
+    <div style="background:rgba(0,0,0,.22);border:1px solid rgba(0,245,160,.25);padding:14px 16px;margin-top:10px;line-height:2;font-size:12px;">
+      <div style="color:var(--accent2);">1. Disponibilizar a máquina GBSRVNFS01 para testes internos do time de aplicação</div>
+      <div style="color:var(--accent2);">2. Realizar os testes das aplicações pelo time Gimba</div>
+      <div style="color:var(--accent2);">3. Concluir a validação e disponibilização das máquinas de produção (PRD)</div>
+      <div style="color:var(--warn);margin-top:8px;font-weight:600;">⏱ Prazo: Todas as etapas devem ser concluídas até 16h</div>
+      <div style="color:var(--warn);font-weight:600;">🔔 16h: Realização de nova call para decisão Go/No-Go</div>
+    </div>
+  </div>
+</div>
+
+<div class="panel-box" style="margin-bottom:20px;">
+  <div class="section-title mono">▸ LOG DE CHECKPOINTS</div>
+  <div id="checkpoint-list" style="margin-top:10px;">
+    <div class="mono" style="color:var(--muted);font-size:10px;">Nenhum checkpoint registrado ainda.</div>
+  </div>
+</div>
+
+<!-- MODAL -->
+<div id="report-modal">
+  <div class="report-inner">
+    <button onclick="closeReport()" style="position:absolute;top:14px;right:18px;background:none;border:none;color:var(--muted);font-size:20px;cursor:pointer;">✕</button>
+    <div class="section-title mono" style="margin-bottom:16px;">STATUS REPORT — GIMBA CLOUD MIGRATION</div>
+    <pre id="report-content" class="mono" style="font-size:11px;color:var(--text);white-space:pre-wrap;line-height:1.9;"></pre>
+    <div class="btn-row" style="margin-top:20px;">
+      <button class="btn btn-a mono" onclick="copyReport()">Copiar Relatório</button>
+      <button class="btn" style="color:var(--accent2);border-color:var(--accent2);" onclick="closeReport()">Fechar</button>
+    </div>
+  </div>
+</div>
+
+<!-- FOOTER -->
+<div class="footer">
+  <div class="footer-txt mono">MIGRAÇÃO CLOUD · CLIENTE: <span contenteditable="true" style="color:var(--accent);cursor:text;">GIMBA</span></div>
+  <div class="footer-txt mono">RESPONSÁVEL: <span contenteditable="true" style="color:var(--accent2);cursor:text;">Wagner Felix</span></div>
+  <div class="footer-txt mono" id="last-update">ÚLTIMA ATUALIZAÇÃO: --</div>
+</div>
+
+<script>
+const SC = ['pending','progress','done','blocked'];
+const SL = {pending:'Pendente',progress:'Em Prog.',done:'Concluído',blocked:'Cancelado'};
+const SS = {pending:'s-pending',progress:'s-progress',done:'s-done',blocked:'s-blocked'};
+
+const DONE_VMS = new Set(['VM-FORTIGATE','bc-gma-ad-01','bc-gma-ad-02','BC-DMZ-AD-03','GIMBASQL','GBWEB01','GBWEB02','GBWEB05','GBWEB06','GBWEB07','GBWEB08','gbecommerce-01','gbecommerce-02','gbecommerce-03','gbredis-01','gbredis-02','gbredis-03','SolrMaster','SolrSlave-01','SolrSlave-02','GBSRVINDEX-01','BCGMAWEB05','GBWEBSQL01','GBWEBSQL02','GBARQUIVOS','GBIIS1','GBIIS6','GBJITTERBIT','ORADESENV','ORACLEPRD1','ADABASLINUX_CLONE','ORACLEERP','GBBARRAMENTO','GBWEBSQLDW01','GBAPIPORTAL','GBAPIGTP','GBAPIG','GBAPIBD','GBGOVMON','BCGBACESSO','BCGBSADIG','GBGLPI','GMA-EC-01','ORACLEPRD4','DR_ADABASLINUX_CLONE','GBWEBSQL11','GBWEBSQL12','DR-ORACLEERP','nginx-oracle','adabasdev','GBAGENTES_IA','GBSRVTOTALL','GBSRVTOTALL3','gbsrvtotall2','BCGMAWEB07','BCGBOPERADOR','GBDEVJITTERBIT','GBHMLJITTERBIT','SolrDev','GBDEVSQL03','GBNGINX-01-DEV-HML','GBNGINX-02-DEV-HML','GBHMLSQL03','GBAPRESQL3','GBDEVSQL02','BCGBHMLIIS02']);
+const PROD_VMS    = new Set(['VM-FORTIGATE','bc-gma-ad-01','bc-gma-ad-02','BC-DMZ-AD-03','GBSRVNFS01','GIMBASQL','GBWEB01','GBWEB02','GBWEB05','GBWEB06','GBWEB07','GBWEB08','gbecommerce-01','gbecommerce-02','gbecommerce-03','gbredis-01','gbredis-02','gbredis-03','SolrMaster','SolrSlave-01','SolrSlave-02','GBSRVINDEX-01','GBWEBSQL04','BCGMAWEB05','GBWEBSQL01','GBWEBSQL02','GBARQUIVOS','GBIIS1','GBIIS6','GBJITTERBIT','ORACLEPRD1','ADABASLINUX_CLONE','ORACLEERP','GBBARRAMENTO','GBWEBSQLDW01','SRVBACKUP','GBAPIPORTAL','GBAPIGTP','GBAPIG','GBAPIBD','GBGOVMON','BCGBACESSO','BCGBSADIG','GBGLPI','GMA-EC-01','REPLICATOR','BC-DEVOPS','GBSFTP','nginx-oracle','GBAGENTES_IA','GBSRVTOTALL','GBSRVTOTALL3','gbsrvtotall2','BCGBOPERADOR','BC-GMB-KSEC','VEEAM-GIMBA','PRX-GIMBA','oracle-ksek','LINUX-MANOBRA-VEEAM','Veeam']);
+const NAOPROD_VMS = new Set(['ORADESENV','ORACLEPRD4','DR_ADABASLINUX_CLONE','GBWEBSQL11','GBWEBSQL12','DR-ORACLEERP','adabasdev','BCGMAWEB07','GBDEVJITTERBIT','BCGBDEVIIS01','BCGBDEVSQL01','GBHMLJITTERBIT','GBHMLIIS01','GBHMLSQL01','BCGBDEVIIS03','SolrDev','GBDEVSQL03','GBNGINX-01-DEV-HML','GBNGINX-02-DEV-HML','BCGBHMLIIS03','GBHMLSQL03','BCGBAPREIIS03','BCGBHMLIIS03-N','GBDEVSQL02','BCGBDEVIIS02','BCGBHMLIIS02','GBHMLSQL02','ORACLEPRD03','BCGBAPREIIS02','GBDEVSQLDW01','GBAPREIIS1','GBAPRESQL1','GBDEVIIS03-PERF','GBSQUADVIRTUAL','TESTE-SISTEMAS','GIMBASQLOLD']);
+
+const mkVM = n => ({name:n, done:DONE_VMS.has(n)});
+
+const PHASES = [
+  {seq:0,  vms:['VM-FORTIGATE']},
+  {seq:1,  vms:['bc-gma-ad-01','bc-gma-ad-02','BC-DMZ-AD-03']},
+  {seq:2,  vms:['GBSRVNFS01']},
+  {seq:3,  vms:['GIMBASQL','GBWEB01','GBWEB02','GBWEB05','GBWEB06','GBWEB07','GBWEB08','gbecommerce-01','gbecommerce-02','gbecommerce-03','gbredis-01','gbredis-02','gbredis-03','SolrMaster','SolrSlave-01','SolrSlave-02','GBSRVINDEX-01']},
+  {seq:4,  vms:['GBWEBSQL04','BCGMAWEB05','GBWEBSQL01']},
+  {seq:5,  vms:['GBWEBSQL02','GBARQUIVOS','GBIIS1','GBIIS6','GBJITTERBIT']},
+  {seq:6,  vms:['ORACLEPRD1','ADABASLINUX_CLONE','ORACLEERP','GBBARRAMENTO']},
+  {seq:7,  vms:['GBWEBSQLDW01','SRVBACKUP']},
+  {seq:8,  vms:['GBAPIPORTAL','GBAPIGTP','GBAPIG','GBAPIBD','GBGOVMON']},
+  {seq:9,  vms:['BCGBACESSO','BCGBSADIG','GBGLPI']},
+  {seq:10, vms:['GMA-EC-01']},
+  {seq:11, vms:['REPLICATOR','BC-DEVOPS']},
+  {seq:12, vms:['GBSFTP']},
+  {seq:13, vms:['ORACLEPRD4','DR_ADABASLINUX_CLONE']},
+  {seq:14, vms:['GBWEBSQL11','GBWEBSQL12']},
+  {seq:15, vms:['DR-ORACLEERP']},
+  {seq:16, vms:['nginx-oracle','adabasdev']},
+  {seq:17, vms:['GBAGENTES_IA']},
+  {seq:18, vms:['GBSRVTOTALL','GBSRVTOTALL3','gbsrvtotall2']},
+  {seq:19, vms:['BCGMAWEB07']},
+  {seq:20, vms:['BCGBOPERADOR']},
+  {seq:21, vms:[]},
+  {seq:22, vms:['GBDEVJITTERBIT','BCGBDEVIIS01','BCGBDEVSQL01']},
+  {seq:23, vms:['GBHMLJITTERBIT','GBHMLIIS01','GBHMLSQL01']},
+  {seq:24, vms:['BCGBDEVIIS03','SolrDev','GBDEVSQL03']},
+  {seq:25, vms:['GBNGINX-01-DEV-HML','GBNGINX-02-DEV-HML','BCGBHMLIIS03','GBHMLSQL03']},
+  {seq:26, vms:['BCGBAPREIIS03','GBAPRESQL3']},
+  {seq:27, vms:['BCGBHMLIIS03-N']},
+  {seq:28, vms:['GBDEVSQL02','BCGBDEVIIS02']},
+  {seq:29, vms:['BCGBHMLIIS02','GBHMLSQL02']},
+  {seq:30, vms:['ORACLEPRD03']},
+  {seq:31, vms:['BCGBAPREIIS02','GBAPRESQL2']},
+  {seq:32, vms:['GBDEVSQLDW01']},
+  {seq:33, vms:['GBAPREIIS1','GBAPRESQL1']},
+  {seq:34, vms:['GBDEVIIS03-PERF']},
+  {seq:35, vms:['GBSQUADVIRTUAL']},
+  {seq:36, vms:['TESTE-SISTEMAS']},
+].map(p => ({...p, vmList: p.vms.map(mkVM)}));
+
+const ACTS = [
+  {id:1, name:'Disable all Jobs',              desc:'Desabilitar todos os Jobs na Janela',               start:'15/05 17:00', end:'15/05 17:30'},
+  {id:2, name:'Backup Completo',               desc:'Snapshot de dados e configurações',                 start:'15/05 23:00', end:'16/05 02:00'},
+  {id:3, name:'Bloquear Tráfego Entrada',      desc:'Bloquear tráfego de entrada de dados na Cloud 2.0', start:'16/05 02:00', end:'16/05 02:30'},
+  {id:4, name:'Reunião com Operadora',         desc:'Troca de L2L com a operadora',                     start:'16/05 02:00', end:'16/05 03:00'},
+  {id:5, name:'Deployment in Phases',          desc:'Deploy em fases da migração — 36 fases',           start:'16/05 04:00', end:'17/05 04:00', phases:PHASES},
+  {id:6, name:'Configuração de Firewall',      desc:'Configuração de Firewall (Ipiranga e Barueri)',     start:'17/05 04:00', end:'17/05 06:00'},
+  {id:7, name:'Testes e Validação CSE',        desc:'Testes e validação pela equipe CSE (Binario)',     start:'17/05 04:00', end:'17/05 06:00'},
+  {id:8, name:'Testes e Validação Aplicações', desc:'Teste e validação das aplicações (Gimba)',         start:'17/05 08:00', end:'17/05 12:00'},
+  {id:9, name:'Go-Live & Cutover',             desc:'Chaveamento de tráfego para nova cloud',           start:'17/05 12:00', end:'—'},
+  {id:10,name:'Rollback para Cloud 2.0',       desc:'Reversão para Cloud 2.0 em caso de falha crítica', start:'—',           end:'—'},
+];
+
+const phasePct = p => p.vmList.length ? Math.round(p.vmList.filter(v=>v.done).length/p.vmList.length*100) : 0;
+const phaseSt  = pct => pct===100?'done':pct>0?'progress':'pending';
+const calcPct  = phases => { let t=0,d=0; phases.forEach(p=>{t+=p.vmList.length;d+=p.vmList.filter(v=>v.done).length;}); return t?Math.round(d/t*100):0; };
+const padZ = n => String(n).padStart(2,'0');
+const DAYS   = ['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
+const MONTHS = ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
+
+// Initial state per activity index:
+// 0-3: done/100%, 4: deployment/progress, 5: firewall/done/100%, 6: CSE/progress/75%, 7-9: pending
+let state = ACTS.map((a,i) => ({
+  ...a,
+  pct:       i<=3 ? 100 : i===4 ? calcPct(a.phases) : i===5 ? 100 : i===6 ? 75 : 0,
+  status:    i<=3 ? 'done' : i===4 ? 'progress' : i===5 ? 'done' : i===6 ? 'progress' : 'pending',
+  startReal: i===0?'17:00': i===1?'23:00': i===2?'02:00': i===3?'02:00': i===4?'04:00': i===5?'06:00': i===6?'04:00': '',
+  endReal:   i===0?'17:30': i===1?'02:00': i===2?'02:30': i===3?'03:40': i===4?'': i===5?'11:40': i===6?'16:00': '',
+}));
+
+let checkpoints = [{time:'17/05 11:42', pct:100, note:'✓ Problema de queda de energia solucionado. Conectividade reconfigurada e testada — conectividade restabelecida com sucesso.'}];
+
+function render() {
+  const list = document.getElementById('activity-list');
+  list.innerHTML = '';
+  state.forEach((act, i) => {
+    const hp = !!act.phases;
+    const eid = 'ph-' + i;
+    if (hp) {
+      act.pct    = calcPct(act.phases);
+      act.status = act.pct===100 ? 'done' : act.pct>0 ? 'progress' : 'pending';
+    }
+    const cancelled = act.status === 'blocked';
+    const row = document.createElement('div');
+    row.className = 'act-body-row';
+    if (cancelled) row.style.opacity = '.45';
+    row.innerHTML = `<div class="act-grid">
+      <div style="display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--muted);" class="mono">${padZ(i+1)}</div>
+      <div style="display:flex;align-items:center;justify-content:flex-start;padding:0 4px;">
+        <div>${hp?`<span id="arrow-${eid}" onclick="togglePh('${eid}')" style="cursor:pointer;color:var(--accent);margin-right:6px;">▼</span>`:''}<span style="font-size:13px;color:var(--text);">${act.name}</span><div style="font-size:10px;color:var(--muted);margin-top:2px;">${act.desc}</div></div>
+      </div>
+      <div style="display:flex;align-items:center;justify-content:center;"><div class="act-time-cell mono">${act.start}<br>${act.end}</div></div>
+      <div style="display:flex;align-items:center;justify-content:center;"><input class="rt-input mono" type="text" placeholder="--:--" value="${act.startReal}" onchange="setReal(${i},'startReal',this.value)"></div>
+      <div style="display:flex;align-items:center;justify-content:center;"><input class="rt-input mono" type="text" placeholder="--:--" value="${act.endReal}" onchange="setReal(${i},'endReal',this.value)"></div>
+      <div style="display:flex;align-items:center;justify-content:center;"><div class="pill ${SS[act.status]}"${hp?'':` onclick="cycleSt(${i})"`}>${SL[act.status]}</div></div>
+      <div style="display:flex;align-items:center;justify-content:center;padding:0 4px;"><div class="pct-row">
+        <input class="pct-inp mono" type="number" min="0" max="100" value="${act.pct}"${hp?' readonly style="opacity:.5"':''} onchange="setPct(${i},this.value)" oninput="setPct(${i},this.value)">
+        <span class="pct-lbl">%</span>
+        <div class="mini-bar"><div class="mini-fill" id="mf-${i}" style="width:${act.pct}%"></div></div>
+      </div></div>
+    </div>`;
+    list.appendChild(row);
+
+    if (hp) {
+      const panel = document.createElement('div');
+      panel.id = eid;
+      panel.className = 'phase-panel';
+      const tot  = act.phases.reduce((s,p) => s+p.vmList.length, 0);
+      const done = act.phases.filter(p => phasePct(p)===100).length;
+      let h = `<div class="section-title mono">${act.phases.length} FASES · ${tot} VMs · ${done} CONCLUÍDAS</div><div class="phase-grid">`;
+      act.phases.forEach((p, pi) => {
+        const pct = phasePct(p), st = phaseSt(pct);
+        h += `<div class="phase-card">
+          <div class="phase-head">
+            <span class="mono" style="font-size:9px;color:var(--muted);font-weight:700;min-width:26px;">F${padZ(p.seq)}</span>
+            <span class="mono" style="font-size:8px;color:var(--muted);">${p.vmList.length} VM${p.vmList.length!==1?'s':''}</span>
+            <div style="flex:1;"></div>
+            <div class="pill ${SS[st]}" style="font-size:7px;padding:3px 8px;">${SL[st]}</div>
+          </div>`;
+        if (pct>0 && pct<100) h += `<div style="display:flex;align-items:center;gap:5px;margin-bottom:5px;"><div style="height:2px;flex:1;background:var(--pending);overflow:hidden;"><div style="height:100%;width:${pct}%;background:linear-gradient(90deg,var(--accent2),var(--accent));"></div></div><span class="mono" style="font-size:8px;color:var(--warn);">${pct}%</span></div>`;
+        if (p.vmList.length) {
+          h += `<div class="vm-list">`;
+          p.vmList.forEach((v, vi) => {
+            const isPrd = PROD_VMS.has(v.name), isNpd = NAOPROD_VMS.has(v.name);
+            h += `<div class="vm-row" onclick="toggleVM(${i},${pi},${vi})">
+              <div class="vm-check" style="border-color:${v.done?'var(--accent2)':'var(--muted)'};background:${v.done?'rgba(0,245,160,.1)':'transparent'};">${v.done?'<span style="color:var(--accent2);font-size:9px;">✓</span>':''}</div>
+              ${isPrd ?`<span class="vm-badge mono" style="color:var(--warn);border-color:rgba(245,166,35,.4);">PRD</span>`:''}
+              ${isNpd?`<span class="vm-badge mono" style="color:var(--accent);border-color:rgba(0,212,255,.4);">N-PRD</span>`:''}
+              <span class="vm-name mono" style="color:${v.done?'var(--accent2)':'var(--muted)'};">${v.name}</span>
+            </div>`;
+          });
+          h += `</div>`;
+        }
+        h += `</div>`;
+      });
+      h += `</div>`;
+      panel.innerHTML = h;
+      list.appendChild(panel);
+    }
+  });
+  updateStats();
+}
+
+function togglePh(id) {
+  const p=document.getElementById(id), a=document.getElementById('arrow-'+id);
+  if (!p) return;
+  const o = p.style.display==='none';
+  p.style.display = o?'block':'none';
+  if (a) a.textContent = o?'▼':'▶';
+}
+function toggleVM(ai, pi, vi) {
+  state[ai].phases[pi].vmList[vi].done = !state[ai].phases[pi].vmList[vi].done;
+  state[ai].pct    = calcPct(state[ai].phases);
+  state[ai].status = state[ai].pct===100?'done':'progress';
+  render();
+  document.getElementById('ph-'+ai).style.display = 'block';
+  updateLast();
+}
+function setPct(i, val) {
+  if (state[i].phases) return;
+  const v = Math.min(100, Math.max(0, parseInt(val)||0));
+  state[i].pct = v;
+  const m = document.getElementById('mf-'+i); if (m) m.style.width = v+'%';
+  state[i].status = v===100?'done':v>0&&state[i].status==='pending'?'progress':state[i].status;
+  updateStats(); updateLast();
+}
+function setReal(i,f,v) { state[i][f]=v; }
+function cycleSt(i) {
+  if (state[i].phases) return;
+  state[i].status = SC[(SC.indexOf(state[i].status)+1)%SC.length];
+  render();
+}
+
+function updateStats() {
+  document.getElementById('stat-total').textContent = state.length;
+  document.getElementById('stat-done').textContent  = state.filter(a=>a.status==='done').length;
+  document.getElementById('stat-prog').textContent  = state.filter(a=>a.status==='progress').length;
+  document.getElementById('stat-block').textContent = state.filter(a=>a.status==='blocked').length;
+  document.getElementById('stat-pend').textContent  = state.filter(a=>a.status==='pending').length;
+  const a5 = state.find(a=>a.phases);
+  if (a5) {
+    const all = a5.phases.flatMap(p=>p.vmList);
+    const pV  = all.filter(v=>PROD_VMS.has(v.name));
+    const nV  = all.filter(v=>NAOPROD_VMS.has(v.name));
+    const pp  = pV.length ? Math.round(pV.filter(v=>v.done).length/pV.length*100) : 0;
+    const np  = nV.length ? Math.round(nV.filter(v=>v.done).length/nV.length*100) : 0;
+    document.getElementById('stat-prod-pct').textContent   = pp+'%';
+    document.getElementById('stat-prod-bar').style.width   = pp+'%';
+    document.getElementById('stat-naoprod-pct').textContent = np+'%';
+    document.getElementById('stat-naoprod-bar').style.width = np+'%';
+  }
+}
+
+function updateClock() {
+  const now = new Date();
+  document.getElementById('clock').textContent       = padZ(now.getHours())+':'+padZ(now.getMinutes())+':'+padZ(now.getSeconds());
+  document.getElementById('date-display').textContent = DAYS[now.getDay()]+' · '+padZ(now.getDate())+' '+MONTHS[now.getMonth()]+' '+now.getFullYear();
+  const S=new Date('2026-05-15T23:00:00'), E=new Date('2026-05-17T20:00:00');
+  document.getElementById('timeline-prog').style.width = (Math.min(100,Math.max(0,((now-S)/(E-S))*100))).toFixed(2)+'%';
+  const el = now - new Date('2026-05-16T02:00:00');
+  document.getElementById('elapsed-label').textContent = el>0 ? 'Decorrido: '+Math.floor(el/3600000)+'h '+padZ(Math.floor((el%3600000)/60000))+'m' : 'Aguardando início da produção...';
+}
+setInterval(updateClock, 1000); updateClock();
+
+function addCheckpoint() {
+  const now = new Date();
+  const t   = padZ(now.getDate())+'/'+padZ(now.getMonth()+1)+' '+padZ(now.getHours())+':'+padZ(now.getMinutes());
+  const a5  = state.find(a=>a.phases);
+  checkpoints.unshift({time:t, pct:a5?a5.pct:0, note:'Checkpoint registrado'});
+  renderCp(); updateLast();
+}
+function renderCp() {
+  const l = document.getElementById('checkpoint-list');
+  l.innerHTML = checkpoints.length
+    ? checkpoints.map(c=>`<div class="cp-item"><div class="mono" style="font-size:9px;color:var(--accent);">⬡ ${c.time}</div><div style="font-size:11px;color:var(--text);">${c.note}</div><div class="mono" style="font-size:10px;color:var(--accent2);">${c.pct}%</div></div>`).join('')
+    : '<div class="mono" style="color:var(--muted);font-size:10px;">Nenhum checkpoint registrado ainda.</div>';
+}
+function generateReport() {
+  const now = new Date();
+  const t   = padZ(now.getDate())+'/'+padZ(now.getMonth()+1)+'/'+now.getFullYear()+' '+padZ(now.getHours())+':'+padZ(now.getMinutes());
+  const a5  = state.find(a=>a.phases);
+  const lines = state.map(a=>{const b='['+'█'.repeat(Math.round(a.pct/10))+'░'.repeat(10-Math.round(a.pct/10))+']';return'  '+String(a.id).padStart(2,'0')+'. '+a.name.padEnd(35)+' '+b+' '+String(a.pct).padStart(3)+'%  ['+SL[a.status]+']';}).join('\n');
+  document.getElementById('report-content').textContent =
+    '══════════════════════════════════════════════════════\n'+
+    '  STATUS REPORT · MIGRAÇÃO DE CLOUD — GIMBA\n'+
+    '══════════════════════════════════════════════════════\n'+
+    '  Data/Hora : '+t+'\n'+
+    '  Deployment: '+(a5?a5.pct:0)+'%\n'+
+    '──────────────────────────────────────────────────────\n'+
+    '  ATIVIDADES\n'+lines+'\n'+
+    '══════════════════════════════════════════════════════';
+  document.getElementById('report-modal').style.display = 'flex';
+}
+function closeReport() { document.getElementById('report-modal').style.display='none'; }
+function copyReport()  { navigator.clipboard.writeText(document.getElementById('report-content').textContent).then(()=>{const b=event.target;b.textContent='Copiado ✓';setTimeout(()=>b.textContent='Copiar Relatório',2000);}); }
+function updateLast()  { const n=new Date(); document.getElementById('last-update').textContent='ÚLTIMA ATUALIZAÇÃO: '+padZ(n.getDate())+'/'+padZ(n.getMonth()+1)+' '+padZ(n.getHours())+':'+padZ(n.getMinutes()); }
+
+render();
+renderCp();
+</script>
+</body>
+</html>
